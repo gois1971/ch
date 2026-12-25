@@ -128,7 +128,7 @@ export default function App() {
       setErro('')
       try {
         if (!supabase) throw new Error('Variáveis VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY não encontradas.')
-        const { data, error } = await supabase.from('livros').select('*').order('codigo')
+        const { data, error } = await supabase.from('livros').select('*').order('id')
         if (error) throw error
         if (ativo) setLivros(data.map(paraLivro))
       } catch (e) {
