@@ -34,13 +34,12 @@ const paraLivro = (l) => ({
 const FAIXAS = ['Todos', '0-2', '3-5', '6-8', '9-11', '12-14', '15-17']
 const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-// Paleta lúdica inspirada na ilustração do quarto de brinquedos
 const CORES_TEMAS = [
-  'bg-[#E0F2FE] text-[#1D4ED8] border-[#BAE6FD]', // azul
-  'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]', // amarelo
-  'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]', // verde
-  'bg-[#F3E8FF] text-[#7E22CE] border-[#E9D5FF]', // roxo
-  'bg-[#FCE7F3] text-[#BE185D] border-[#FBCFE8]', // rosa
+  'bg-[#E0F2FE] text-[#1D4ED8] border-[#BAE6FD]',
+  'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]',
+  'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]',
+  'bg-[#F3E8FF] text-[#7E22CE] border-[#E9D5FF]',
+  'bg-[#FCE7F3] text-[#BE185D] border-[#FBCFE8]',
 ]
 
 const Age = ({ faixa }) =>
@@ -230,6 +229,8 @@ function Modal({ livro, estante, toggle, fechar }) {
 }
 
 function TelaLogin({ entrarComGoogle, erroAuth }) {
+  const [logoErro, setLogoErro] = useState(false)
+
   return (
     <div
       className="flex min-h-screen items-center justify-center bg-[#FFFBF2] px-4 py-10 text-[#4A2E19]"
@@ -241,8 +242,17 @@ function TelaLogin({ entrarComGoogle, erroAuth }) {
       }}
     >
       <div className="w-full max-w-md rounded-3xl border-4 border-[#FDE68A] bg-white p-8 text-center shadow-[0_8px_0_#F3D08E]">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#E0F2FE] text-[#2573C1]">
-          <BookOpen className="h-9 w-9" />
+        <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center overflow-hidden rounded-3xl border-2 border-[#BAE6FD] bg-[#E0F2FE] shadow-sm">
+          {!logoErro ? (
+            <img
+              src="/logo.png"
+              alt="Logo Contando Historinhas"
+              onError={() => setLogoErro(true)}
+              className="h-full w-full object-contain p-1"
+            />
+          ) : (
+            <BookOpen className="h-10 w-10 text-[#2573C1]" />
+          )}
         </div>
         <h1 className="text-3xl font-black tracking-tight text-[#2573C1]">Contando Historinhas</h1>
         <p className="mt-1 text-sm font-bold text-[#EA580C]">Curadoria de literatura infantil por Rafaella Gois</p>
@@ -295,6 +305,7 @@ export default function App() {
   const [session, setSession] = useState(null)
   const [verificandoAuth, setVerificandoAuth] = useState(true)
   const [erroAuth, setErroAuth] = useState('')
+  const [logoHeaderErro, setLogoHeaderErro] = useState(false)
 
   const [aba, setAba] = useState('acervo')
   const [busca, setBusca] = useState('')
@@ -306,7 +317,6 @@ export default function App() {
   const [erro, setErro] = useState('')
   const [tentativa, setTentativa] = useState(0)
 
-  // Verifica se o usuário já está logado
   useEffect(() => {
     if (!supabase) {
       setVerificandoAuth(false)
@@ -341,7 +351,6 @@ export default function App() {
     if (supabase) await supabase.auth.signOut()
   }
 
-  // Busca livros apenas quando o usuário estiver logado
   useEffect(() => {
     if (!session) return
     let ativo = true
@@ -374,7 +383,6 @@ export default function App() {
     }
   }, [estante])
 
-  // Enquanto verifica o login
   if (verificandoAuth) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FFFBF2] text-[#2573C1]">
@@ -383,7 +391,6 @@ export default function App() {
     )
   }
 
-  // Se NÃO estiver logado, bloqueia e mostra a tela de login com o Google
   if (!session) {
     return <TelaLogin entrarComGoogle={entrarComGoogle} erroAuth={erroAuth} />
   }
@@ -418,17 +425,26 @@ export default function App() {
       }}
     >
       <div className="mx-auto max-w-7xl px-4 pb-12">
-        {/* Cabeçalho lúdico */}
         <header className="pb-4 pt-8">
           <div className="rounded-3xl border-4 border-[#FDE68A] bg-white/95 p-6 shadow-[0_6px_0_#F3D08E]">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h1 className="text-3xl font-black tracking-tight text-[#2573C1] sm:text-4xl">
-                  Contando Historinhas
-                </h1>
-                <p className="mt-1 text-sm font-semibold text-[#8C6239]">
-                  Curadoria de literatura infantil por Rafaella Gois
-                </p>
+              <div className="flex items-center gap-3">
+                {!logoHeaderErro && (
+                  <img
+                    src="/logo.png"
+                    alt="Logo Contando Historinhas"
+                    onError={() => setLogoHeaderErro(true)}
+                    className="h-12 w-12 rounded-2xl border-2 border-[#BAE6FD] bg-[#E0F2FE] object-contain p-0.5"
+                  />
+                )}
+                <div>
+                  <h1 className="text-3xl font-black tracking-tight text-[#2573C1] sm:text-4xl">
+                    Contando Historinhas
+                  </h1>
+                  <p className="mt-1 text-sm font-semibold text-[#8C6239]">
+                    Curadoria de literatura infantil por Rafaella Gois
+                  </p>
+                </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {[
@@ -460,7 +476,6 @@ export default function App() {
           </div>
         </header>
 
-        {/* Barra de busca e filtros por idade */}
         {aba === 'acervo' && (
           <div className="mb-4 space-y-3">
             <label className="flex items-center gap-3 rounded-2xl border-2 border-[#BAE6FD] bg-white px-4 shadow-sm focus-within:border-[#2573C1]">
@@ -493,7 +508,6 @@ export default function App() {
           </div>
         )}
 
-        {/* Estados de carregamento / erro / lista */}
         {carregando ? (
           <div className="rounded-3xl border-2 border-dashed border-[#FCD34D] bg-white/80 py-14 text-center">
             <p role="status" className="animate-pulse text-base font-extrabold text-[#2573C1]">
@@ -536,20 +550,17 @@ export default function App() {
               </div>
             )}
 
-            {/* Grade: 1 coluna (celular) | 2 colunas (tablet) | 4 colunas (computador) */}
             <main className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {lista.map((b) => (
                 <article
                   key={b.id}
                   className="group flex flex-col gap-3 rounded-3xl border-2 border-[#E5D3B3] bg-white p-4 shadow-[0_5px_0_#E5D3B3] transition hover:-translate-y-1 hover:border-[#2573C1] hover:shadow-[0_7px_0_#BAE6FD]"
                 >
-                  {/* Topo: faixa etária + favoritar / já tenho */}
                   <div className="flex items-center justify-between gap-2">
                     <Age faixa={b.faixa} />
                     <Marks id={b.id} estante={estante} toggle={toggle} compacto />
                   </div>
 
-                  {/* Capa do livro */}
                   <button
                     onClick={() => setAberto(b)}
                     className="w-full text-left focus:outline-none"
@@ -558,7 +569,6 @@ export default function App() {
                     <CapaLivro capa={b.capa} titulo={b.titulo} />
                   </button>
 
-                  {/* Título e autor */}
                   <div>
                     <h2 className="line-clamp-2 text-base font-extrabold leading-snug text-[#5C3415]">
                       {b.titulo}
@@ -566,7 +576,6 @@ export default function App() {
                     <p className="mt-0.5 line-clamp-1 text-xs font-semibold text-[#8C6239]">{b.autor}</p>
                   </div>
 
-                  {/* Temas e dores */}
                   <div className="flex flex-wrap gap-1">
                     {b.temas.slice(0, 3).map((t, i) => (
                       <span
@@ -586,7 +595,6 @@ export default function App() {
                     ))}
                   </div>
 
-                  {/* Botões de ação */}
                   <div className="mt-auto flex gap-2 pt-1">
                     <button
                       onClick={() => setAberto(b)}
