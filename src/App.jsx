@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
-import { BookOpen, Check, Heart, Search, ShoppingBag, Sparkles, X } from 'lucide-react'
+import { BookOpen, Check, Heart, LogOut, Search, ShoppingBag, Sparkles, X } from 'lucide-react'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -229,6 +229,58 @@ function Modal({ livro, estante, toggle, fechar }) {
   )
 }
 
+function TelaLogin({ entrarComGoogle, erroAuth }) {
+  return (
+    <div
+      className="flex min-h-screen items-center justify-center bg-[#FFFBF2] px-4 py-10 text-[#4A2E19]"
+      style={{
+        backgroundImage:
+          'radial-gradient(#FDE68A 1.5px, transparent 1.5px), radial-gradient(#BAE6FD 1.5px, transparent 1.5px)',
+        backgroundSize: '36px 36px',
+        backgroundPosition: '0 0, 18px 18px',
+      }}
+    >
+      <div className="w-full max-w-md rounded-3xl border-4 border-[#FDE68A] bg-white p-8 text-center shadow-[0_8px_0_#F3D08E]">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#E0F2FE] text-[#2573C1]">
+          <BookOpen className="h-9 w-9" />
+        </div>
+        <h1 className="text-3xl font-black tracking-tight text-[#2573C1]">Contando Historinhas</h1>
+        <p className="mt-1 text-sm font-bold text-[#EA580C]">Curadoria de literatura infantil por Rafaella Gois</p>
+        <p className="mt-4 text-sm font-medium text-[#8C6239]">
+          Entre com sua conta do Google para acessar o catálogo completo de livros, filtros por idade e montar a sua estante pessoal.
+        </p>
+
+        {erroAuth && (
+          <p className="mt-4 rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] p-2.5 text-xs font-bold text-[#B91C1C]">
+            {erroAuth}
+          </p>
+        )}
+
+        <button
+          onClick={entrarComGoogle}
+          className="mt-6 flex w-full items-center justify-center gap-3 rounded-2xl border-2 border-[#E5D3B3] bg-white px-5 py-3.5 text-sm font-extrabold text-[#4A2E19] shadow-[0_4px_0_#E5D3B3] transition hover:border-[#2573C1] hover:bg-[#EFF6FF] active:translate-y-[2px] active:shadow-none"
+        >
+          <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          Entrar com o Google
+        </button>
+
+        <p className="mt-5 text-xs text-[#9A7B56]">
+          Ao entrar, você concorda com a nossa{' '}
+          <a href="/privacidade.html" className="font-bold text-[#2573C1] underline">
+            Política de Privacidade
+          </a>
+          .
+        </p>
+      </div>
+    </div>
+  )
+}
+
 function carregarEstante() {
   try {
     const salvo = JSON.parse(localStorage.getItem('estante-v2'))
@@ -240,6 +292,10 @@ function carregarEstante() {
 }
 
 export default function App() {
+  const [session, setSession] = useState(null)
+  const [verificandoAuth, setVerificandoAuth] = useState(true)
+  const [erroAuth, setErroAuth] = useState('')
+
   const [aba, setAba] = useState('acervo')
   const [busca, setBusca] = useState('')
   const [faixa, setFaixa] = useState('Todos')
@@ -250,7 +306,44 @@ export default function App() {
   const [erro, setErro] = useState('')
   const [tentativa, setTentativa] = useState(0)
 
+  // Verifica se o usuário já está logado
   useEffect(() => {
+    if (!supabase) {
+      setVerificandoAuth(false)
+      return
+    }
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session)
+      setVerificandoAuth(false)
+    })
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session)
+    })
+    return () => subscription.unsubscribe()
+  }, [])
+
+  const entrarComGoogle = async () => {
+    setErroAuth('')
+    if (!supabase) {
+      setErroAuth('Supabase não configurado.')
+      return
+    }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin },
+    })
+    if (error) setErroAuth('Não foi possível iniciar o login com o Google. Tente novamente.')
+  }
+
+  const sair = async () => {
+    if (supabase) await supabase.auth.signOut()
+  }
+
+  // Busca livros apenas quando o usuário estiver logado
+  useEffect(() => {
+    if (!session) return
     let ativo = true
     async function buscar() {
       setCarregando(true)
@@ -271,7 +364,7 @@ export default function App() {
     return () => {
       ativo = false
     }
-  }, [tentativa])
+  }, [session, tentativa])
 
   useEffect(() => {
     try {
@@ -281,12 +374,26 @@ export default function App() {
     }
   }, [estante])
 
+  // Enquanto verifica o login
+  if (verificandoAuth) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#FFFBF2] text-[#2573C1]">
+        <p className="animate-pulse text-base font-extrabold">Carregando...</p>
+      </div>
+    )
+  }
+
+  // Se NÃO estiver logado, bloqueia e mostra a tela de login com o Google
+  if (!session) {
+    return <TelaLogin entrarComGoogle={entrarComGoogle} erroAuth={erroAuth} />
+  }
+
   const toggle = (tipo, id) =>
     setEstante((e) => ({
       ...e,
       [tipo]: e[tipo].includes(id) ? e[tipo].filter((x) => x !== id) : [...e[tipo], id],
     }))
-  const [fechar] = useState(() => () => setAberto(null))
+  const fechar = () => setAberto(null)
 
   const salvos = livros.filter((b) => estante.fav.includes(b.id) || estante.own.includes(b.id))
   const palavras = norm(busca).split(/\s+/).filter(Boolean)
@@ -323,7 +430,7 @@ export default function App() {
                   Curadoria de literatura infantil por Rafaella Gois
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {[
                   ['acervo', 'Explorar Acervo'],
                   ['estante', `Minha Estante (${salvos.length})`],
@@ -341,6 +448,13 @@ export default function App() {
                     {nome}
                   </button>
                 ))}
+                <button
+                  onClick={sair}
+                  title={`Sair (${session.user?.email || ''})`}
+                  className="flex items-center gap-1.5 rounded-2xl border-2 border-[#E5D3B3] bg-white px-3 py-2.5 text-xs font-extrabold text-[#8C6239] transition hover:border-[#EA580C] hover:text-[#EA580C]"
+                >
+                  <LogOut className="h-4 w-4" /> Sair
+                </button>
               </div>
             </div>
           </div>
