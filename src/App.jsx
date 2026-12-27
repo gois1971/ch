@@ -11,10 +11,7 @@ const paraLista = (v) =>
   (Array.isArray(v) ? v : String(v ?? '').split(/[,;]/)).map((x) => String(x).trim()).filter(Boolean)
 
 // "3-5 anos", "3 a 5" ou "3–5" viram "3-5", para o filtro funcionar
-const paraFaixa = (v) => {
-  const paraFaixa = (v) => String(v ?? '').trim()
-  return n?.length >= 2 ? `${n[0]}-${n[1]}` : String(v ?? '').trim()
-}
+const paraFaixa = (v) => String(v ?? '').trim()
 
 const paraLivro = (l) => ({
   id: l.id ?? l.codigo,
