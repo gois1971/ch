@@ -12,7 +12,7 @@ const paraLista = (v) =>
 
 // "3-5 anos", "3 a 5" ou "3–5" viram "3-5", para o filtro funcionar
 const paraFaixa = (v) => {
-  const n = String(v ?? '').match(/\d+/g)
+  const paraFaixa = (v) => String(v ?? '').trim()
   return n?.length >= 2 ? `${n[0]}-${n[1]}` : String(v ?? '').trim()
 }
 
@@ -31,7 +31,7 @@ const paraLivro = (l) => ({
   url: l.link_afiliado,
 })
 
-const FAIXAS = ['Todos', '0-2', '3-5', '6-8', '9-11', '12-14', '15-17']
+const FAIXAS = ['Todos', 'Bebês', '0-4 anos', '3-7 anos', 'Capítulos', 'Alfabetização']
 const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 const CORES_TEMAS = [
@@ -45,7 +45,7 @@ const CORES_TEMAS = [
 const Age = ({ faixa }) =>
   faixa && (
     <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B] px-3 py-1 text-xs font-extrabold text-white shadow-sm">
-      <Sparkles className="h-3 w-3" /> {faixa} anos
+      <Sparkles className="h-3 w-3" /> {faixa}
     </span>
   )
 
@@ -501,7 +501,7 @@ export default function App() {
                       : 'border-2 border-[#FDE68A] bg-white text-[#7C4A1E] hover:border-[#F59E0B]'
                   }`}
                 >
-                  {f === 'Todos' ? 'Todos' : `${f} anos`}
+                  {f}
                 </button>
               ))}
             </div>
