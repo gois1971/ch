@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
-import { BookOpen, Check, Heart, LogOut, Search, ShoppingBag, Sparkles, X } from 'lucide-react'
+import { BookOpen, Check, Heart, LogOut, Search, ShoppingBag, Sparkles, Star, X } from 'lucide-react'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -113,7 +113,112 @@ function CapaLivro({ capa, titulo }) {
   )
 }
 
-function Modal({ livro, estante, toggle, fechar }) {
+const Nota = ({ resumo }) =>
+  resumo && (
+    <p className="flex items-center gap-1 text-xs font-extrabold text-[#B45309]">
+      <Star className="h-3.5 w-3.5 text-[#F59E0B]" fill="currentColor" />
+      {Number(resumo.media).toFixed(1).replace('.', ',')} · {resumo.total} avaliações
+    </p>
+  )
+
+function Avaliacoes({ livroId, resumo, aoSalvar }) {
+  const [estrelas, setEstrelas] = useState(0)
+  const [comentario, setComentario] = useState('')
+  const [comentarios, setComentarios] = useState([])
+  const [aviso, setAviso] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [pronto, setPronto] = useState(false)
+
+  useEffect(() => {
+    let ativo = true
+    async function carregar() {
+      const [minha, outros] = await Promise.all([
+        supabase.from('avaliacoes').select('estrelas, comentario').eq('livro_id', livroId).maybeSingle(),
+        supabase.rpc('comentarios_do_livro', { p_livro: livroId }),
+      ])
+      if (!ativo || minha.error) return
+      if (minha.data) {
+        setEstrelas(minha.data.estrelas)
+        setComentario(minha.data.comentario || '')
+      }
+      setComentarios(outros.data || [])
+      setPronto(true)
+    }
+    carregar()
+    return () => {
+      ativo = false
+    }
+  }, [livroId])
+
+  const enviar = async (e) => {
+    e.preventDefault()
+    if (!estrelas) return setAviso('Escolha de 1 a 5 estrelas.')
+    setEnviando(true)
+    setAviso('')
+    const texto = comentario.trim()
+    const { error } = await supabase
+      .from('avaliacoes')
+      .upsert({ livro_id: livroId, estrelas, comentario: texto || null }, { onConflict: 'livro_id,user_id' })
+    setEnviando(false)
+    if (error) return setAviso('Não foi possível enviar. Tente novamente.')
+    setAviso(texto ? 'Obrigado! Seu comentário aparece depois de aprovado.' : 'Obrigado pela avaliação!')
+    aoSalvar()
+  }
+
+  // Se a tabela ainda não existir, a seção fica escondida
+  if (!pronto) return null
+
+  return (
+    <section className="space-y-3 rounded-2xl border-2 border-[#FDE68A] bg-white p-4">
+      <h3 className="text-lg font-extrabold text-[#5C3415]">Avaliação dos leitores</h3>
+      <Nota resumo={resumo} />
+
+      <form onSubmit={enviar} className="space-y-2">
+        <div className="flex gap-1">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => setEstrelas(n)}
+              aria-label={`${n} de 5 estrelas`}
+              aria-pressed={estrelas === n}
+              className="p-1 text-[#F59E0B]"
+            >
+              <Star className="h-7 w-7" fill={n <= estrelas ? 'currentColor' : 'none'} />
+            </button>
+          ))}
+        </div>
+        <textarea
+          value={comentario}
+          onChange={(e) => setComentario(e.target.value)}
+          maxLength={300}
+          rows={3}
+          aria-label="Comentário"
+          placeholder="Comentário opcional. Não cite o nome da criança."
+          className="w-full rounded-xl border-2 border-[#E5D3B3] bg-[#FFFBF2] p-2.5 text-sm"
+        />
+        <button
+          disabled={enviando}
+          className="rounded-2xl bg-[#2573C1] px-4 py-2 text-xs font-extrabold text-white disabled:opacity-60"
+        >
+          {enviando ? 'Enviando...' : 'Enviar avaliação'}
+        </button>
+        {aviso && <p role="status" className="text-xs font-bold text-[#8C6239]">{aviso}</p>}
+      </form>
+
+      {comentarios.map((c, i) => (
+        <div key={i} className="border-t border-[#FDE68A] pt-2 text-sm">
+          <p className="font-extrabold">
+            {c.nome} <span className="text-[#F59E0B]">{'★'.repeat(c.estrelas)}</span>
+          </p>
+          <p>{c.comentario}</p>
+        </div>
+      ))}
+    </section>
+  )
+}
+
+function Modal({ livro, estante, toggle, fechar, resumo, aoAvaliar }) {
   useEffect(() => {
     const esc = (e) => e.key === 'Escape' && fechar()
     addEventListener('keydown', esc)
@@ -215,6 +320,8 @@ function Modal({ livro, estante, toggle, fechar }) {
             <h3 className="text-lg font-extrabold text-[#92400E]">Dica de Mediação</h3>
             <p className="mt-1 whitespace-pre-line text-sm text-[#78350F]">{livro.dica || 'Em breve.'}</p>
           </section>
+
+          <Avaliacoes key={livro.id} livroId={livro.id} resumo={resumo} aoSalvar={aoAvaliar} />
         </div>
 
         <div className="border-t-2 border-[#FDE68A] bg-white p-4 sm:rounded-b-3xl">
@@ -313,6 +420,16 @@ export default function App() {
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
   const [tentativa, setTentativa] = useState(0)
+  const [resumos, setResumos] = useState({})
+
+  const carregarResumos = async () => {
+    const { data } = await supabase.rpc('resumo_avaliacoes')
+    if (data) setResumos(Object.fromEntries(data.map((r) => [r.livro_id, r])))
+  }
+
+  useEffect(() => {
+    if (session) carregarResumos()
+  }, [session])
 
   useEffect(() => {
     if (!supabase) {
@@ -571,6 +688,7 @@ export default function App() {
                       {b.titulo}
                     </h2>
                     <p className="mt-0.5 line-clamp-1 text-xs font-semibold text-[#8C6239]">{b.autor}</p>
+                    <Nota resumo={resumos[b.id]} />
                   </div>
 
                   <div className="flex flex-wrap gap-1">
@@ -611,7 +729,16 @@ export default function App() {
           Alguns links podem ser de afiliado e gerar comissão, sem custo extra para você.
         </footer>
 
-        {aberto && <Modal livro={aberto} estante={estante} toggle={toggle} fechar={fechar} />}
+        {aberto && (
+          <Modal
+            livro={aberto}
+            estante={estante}
+            toggle={toggle}
+            fechar={fechar}
+            resumo={resumos[aberto.id]}
+            aoAvaliar={carregarResumos}
+          />
+        )}
       </div>
     </div>
   )
