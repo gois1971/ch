@@ -726,7 +726,7 @@ export default function App() {
         )}
 
         <footer className="mt-12 text-center text-xs font-semibold text-[#8C6239]">
-          Alguns links podem ser de afiliado e gerar comissão, sem custo extra para você.
+          Comprando pelos nossos links, você apoia o Contando Historinhas e nos ajuda a trazer novas indicações. Ganhamos uma comissão, sem custo extra para você.
         </footer>
 
         {aberto && (
